@@ -9,7 +9,7 @@ func main() {
 	input := utils.ReadInputLines()
 
 	utils.RunPart(1, func() int { return part1(input) })
-	// utils.RunPart(2, func() int { return part2(input) })
+	utils.RunPart(2, func() int { return part2(input) })
 }
 
 type Ingredient struct {
@@ -28,11 +28,12 @@ func (i Ingredient) total() int {
 	return i.capacity * i.durability * i.flavor * i.texture
 }
 
-func (i *Ingredient) add(other Ingredient) {
-	i.capacity += other.capacity
-	i.durability += other.durability
-	i.flavor += other.flavor
-	i.texture += other.texture
+func (i *Ingredient) addAmount(other Ingredient, amount int) {
+	i.capacity += other.capacity * amount
+	i.durability += other.durability * amount
+	i.flavor += other.flavor * amount
+	i.texture += other.texture * amount
+	i.calories += other.calories * amount
 }
 
 func getIngredients(input []string) []Ingredient {
@@ -47,35 +48,36 @@ func getIngredients(input []string) []Ingredient {
 	return ingredients
 }
 
-func part1(input []string) int {
-	ingredients := getIngredients(input)
-	total := 0
-	var ingValues Ingredient
-
-	for i := 0; i < 100; i++ {
-		if total == 0 {
-			tmpIngValues := ingredients[i%len(ingredients)]
-			ingValues.add(tmpIngValues)
-			total = max(total, ingValues.total())
-			continue
+func findBestScore(ingredients []Ingredient, amounts []int, remaining int, targetCalories int) int {
+	if len(ingredients) == len(amounts) {
+		var tmpIng Ingredient
+		for i, ing := range ingredients {
+			amount := amounts[i]
+			tmpIng.addAmount(ing, amount)
 		}
 
-		startTotal := total
-		startIngValues := ingValues
-		for _, ing := range ingredients {
-			tmpIngValues := ingValues
-			tmpIngValues.add(ing)
-			tmpTotal := tmpIngValues.total()
-
-			if tmpTotal > startTotal {
-				startTotal = tmpTotal
-				startIngValues = tmpIngValues
-			}
+		if targetCalories > 0 && tmpIng.calories != targetCalories {
+			return 0
 		}
-
-		total = startTotal
-		ingValues = startIngValues
+		return tmpIng.total()
 	}
 
-	return total
+	score := 0
+	for n := 0; n <= remaining; n++ {
+		score = max(score, findBestScore(ingredients, append(amounts, n), remaining-n, targetCalories))
+	}
+
+	return score
+}
+
+func part1(input []string) int {
+	ingredients := getIngredients(input)
+
+	return findBestScore(ingredients, nil, 100, 0)
+}
+
+func part2(input []string) int {
+	ingredients := getIngredients(input)
+
+	return findBestScore(ingredients, nil, 100, 500)
 }
