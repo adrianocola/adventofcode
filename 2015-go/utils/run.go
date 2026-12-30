@@ -1,3 +1,4 @@
+// Package utils provides reusable functions
 package utils
 
 import (
